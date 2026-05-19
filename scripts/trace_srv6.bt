@@ -1,0 +1,64 @@
+BEGIN
+{
+  printf("total_ns,encap_ns,lwt_ns,encap_ratio\n");
+}
+
+fentry:ip_rcv
+{
+  $skb = (struct sk_buff *)args.skb;
+  if ($skb->dev && $skb->dev->ifindex == __IN_IF__) {
+    @start[$skb] = nsecs;
+  }
+}
+
+fentry:__seg6_do_srh_encap
+/@start[(struct sk_buff *)args.skb]/
+{
+  @encap_start[(struct sk_buff *)args.skb] = nsecs;
+}
+
+fexit:__seg6_do_srh_encap
+/@encap_start[(struct sk_buff *)args.skb]/
+{
+  $skb = (struct sk_buff *)args.skb;
+  @encap_ns[$skb] = nsecs - @encap_start[$skb];
+  delete(@encap_start[$skb]);
+}
+
+fentry:seg6_do_srh
+/@start[(struct sk_buff *)args.skb]/
+{
+  @lwt_start[(struct sk_buff *)args.skb] = nsecs;
+}
+
+fexit:seg6_do_srh
+/@lwt_start[(struct sk_buff *)args.skb]/
+{
+  $skb = (struct sk_buff *)args.skb;
+  @lwt_ns[$skb] = nsecs - @lwt_start[$skb];
+  delete(@lwt_start[$skb]);
+}
+
+fentry:__dev_queue_xmit
+{
+  $skb = (struct sk_buff *)args.skb;
+  if ($skb->dev && $skb->dev->ifindex == __OUT_IF__ && @start[$skb]) {
+    $total = nsecs - @start[$skb];
+    $encap = @encap_ns[$skb];
+    $lwt = @lwt_ns[$skb];
+    $ratio = $total > 0 ? ($encap * 10000) / $total : 0;
+    printf("%llu,%llu,%llu,%llu.%02llu\n", $total, $encap, $lwt, $ratio / 100, $ratio % 100);
+    delete(@start[$skb]);
+    delete(@encap_ns[$skb]);
+    delete(@lwt_ns[$skb]);
+  }
+}
+
+END
+{
+  clear(@start);
+  clear(@encap_start);
+  clear(@encap_ns);
+  clear(@lwt_start);
+  clear(@lwt_ns);
+}
