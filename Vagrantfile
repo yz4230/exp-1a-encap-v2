@@ -21,6 +21,7 @@ Vagrant.configure("2") do |config|
       tcpdump
 
     wget -nv https://github.com/cilium/pwru/releases/latest/download/pwru-linux-amd64.tar.gz -O- | sudo tar -xz -C /usr/local/bin
+    curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
   SHELL
 
   config.vm.provider "libvirt" do |libvirt|
