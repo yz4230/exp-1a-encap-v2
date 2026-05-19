@@ -1,6 +1,6 @@
 BEGIN
 {
-  printf("total_ns,encap_ns,lwt_ns,encap_ratio\n");
+  printf("ready\n");
 }
 
 fentry:ip_rcv
@@ -47,7 +47,12 @@ fentry:__dev_queue_xmit
     $encap = @encap_ns[$skb];
     $lwt = @lwt_ns[$skb];
     $ratio = $total > 0 ? ($encap * 10000) / $total : 0;
-    printf("%llu,%llu,%llu,%llu.%02llu\n", $total, $encap, $lwt, $ratio / 100, $ratio % 100);
+    $idx = @sample_idx;
+    @sample_idx = @sample_idx + 1;
+    @total[$idx] = $total;
+    @encap[$idx] = $encap;
+    @lwt[$idx] = $lwt;
+    @ratio_x100[$idx] = $ratio;
     delete(@start[$skb]);
     delete(@encap_ns[$skb]);
     delete(@lwt_ns[$skb]);
@@ -56,9 +61,8 @@ fentry:__dev_queue_xmit
 
 END
 {
-  clear(@start);
-  clear(@encap_start);
-  clear(@encap_ns);
-  clear(@lwt_start);
-  clear(@lwt_ns);
+  print(@total);
+  print(@encap);
+  print(@lwt);
+  print(@ratio_x100);
 }
