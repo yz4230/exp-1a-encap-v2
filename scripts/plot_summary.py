@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -20,7 +21,7 @@ METRICS_NS = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Plot results/summary.csv produced by scripts/run_matrix.sh."
+        description="Plot results/summary.csv produced by scripts/run_matrix.py."
     )
     parser.add_argument(
         "--input",
@@ -84,7 +85,13 @@ def savefig(fig: plt.Figure, out_dir: Path, stem: str, fmt: str) -> Path:
     return path
 
 
-def style_axis(ax: plt.Axes, title: str, ylabel: str, *, grid_axis: str = "y") -> None:
+def style_axis(
+    ax: plt.Axes,
+    title: str,
+    ylabel: str,
+    *,
+    grid_axis: Literal["both", "x", "y"] = "y",
+) -> None:
     ax.set_title(title)
     ax.set_ylabel(ylabel)
     ax.grid(True, axis=grid_axis, color="#d9d9d9", linewidth=0.8)
@@ -155,7 +162,10 @@ def plot_latency_by_packet_len(df: pd.DataFrame, out_dir: Path, fmt: str) -> Pat
 def plot_total_percentiles(df: pd.DataFrame, out_dir: Path, fmt: str) -> Path:
     fig, ax = plt.subplots(figsize=(8, 4.8))
     labels = [
-        f"{row.sid_count} SID / {row.packet_len} B" for row in df.itertuples()
+        f"{sid_count} SID / {packet_len} B"
+        for sid_count, packet_len in zip(
+            df["sid_count"], df["packet_len"], strict=True
+        )
     ]
     x = np.arange(len(df))
     width = 0.25

@@ -13,7 +13,7 @@ This repository contains an SRv6 encapsulation measurement testbed. Keep configu
 - `vagrant rsync`: sync local changes into `/vagrant` because the Vagrant folder uses rsync.
 - `sudo scripts/setup_testbed.sh --reset`: recreate namespaces `ns1`, `ns2`, and `ns3`.
 - `sudo scripts/verify_encap.sh --sid-count 1 --packet-len 128`: send one packet and verify SRH capture.
-- `sudo scripts/run_matrix.sh --out results/summary.csv`: run the measurement matrix.
+- `sudo uv run scripts/run_matrix.py --out results/summary.csv`: run the measurement matrix.
 - `uv run python scripts/plot_summary.py --input results/summary.csv`: generate figures in `results/figures`.
 
 Run root-required scripts inside the Vagrant VM unless modifying host namespaces is intentional.
@@ -28,7 +28,7 @@ Use `nping` for controlled UDP packet generation, `bpftrace` for timing probes a
 
 ## Testing Guidelines
 
-There is no dedicated automated test suite yet. For Python changes, run `uv run ruff check .` and `uv run ty check .`. For testbed changes, run `setup_testbed.sh --reset` followed by `verify_encap.sh`. For measurement changes, run a reduced matrix: `sudo scripts/run_matrix.sh --sid-counts 1 --packet-lens 128 --count 10 --out results/smoke.csv`.
+There is no dedicated automated test suite yet. For Python changes, run `uv run ruff check .` and `uv run ty check .`. For testbed changes, run `setup_testbed.sh --reset` followed by `verify_encap.sh`. For measurement changes, run a reduced matrix: `sudo uv run scripts/run_matrix.py --sid-counts 1 --packet-lens 128 --count 10 --out results/smoke.csv`.
 
 ## Commit & Pull Request Guidelines
 
