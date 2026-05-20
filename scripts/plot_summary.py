@@ -16,6 +16,7 @@ METRICS_NS = {
     "total_p5_p95_avg_ns": "Total p5-p95 avg",
     "encap_p5_p95_avg_ns": "Encap p5-p95 avg",
     "lwt_p5_p95_avg_ns": "LWT p5-p95 avg",
+    "lwt_minus_encap_p5_p95_avg_ns": "LWT - Encap p5-p95 avg",
 }
 
 
@@ -73,6 +74,9 @@ def load_summary(path: Path) -> pd.DataFrame:
 
     numeric_columns = list(required)
     df[numeric_columns] = df[numeric_columns].apply(pd.to_numeric)
+    df["lwt_minus_encap_p5_p95_avg_ns"] = (
+        df["lwt_p5_p95_avg_ns"] - df["encap_p5_p95_avg_ns"]
+    )
     return df.sort_values(["packet_len", "sid_count"]).reset_index(drop=True)
 
 
@@ -112,7 +116,7 @@ def style_packet_len_axis(ax: plt.Axes, packet_lens: list[int]) -> None:
 
 
 def plot_latency_by_sid(df: pd.DataFrame, out_dir: Path, fmt: str) -> Path:
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharex=True)
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4), sharex=True)
     packet_lens = sorted(df["packet_len"].unique())
     sid_counts = sorted(df["sid_count"].unique())
 
@@ -136,7 +140,7 @@ def plot_latency_by_sid(df: pd.DataFrame, out_dir: Path, fmt: str) -> Path:
 
 
 def plot_latency_by_packet_len(df: pd.DataFrame, out_dir: Path, fmt: str) -> Path:
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharex=True)
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4), sharex=True)
     sid_counts = sorted(df["sid_count"].unique())
     packet_lens = sorted(df["packet_len"].unique())
 
