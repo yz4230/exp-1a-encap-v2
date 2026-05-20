@@ -1,3 +1,5 @@
 /.vagrant/
+/linux/
+/results-*/
 /results/
 __pycache__/
