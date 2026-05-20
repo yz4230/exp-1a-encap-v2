@@ -177,6 +177,17 @@ def build_jobs(
     return jobs
 
 
+def format_duration(seconds: float) -> str:
+    total_seconds = max(0, round(seconds))
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    if hours:
+        return f"{hours}h {minutes:02d}m {seconds:02d}s"
+    if minutes:
+        return f"{minutes}m {seconds:02d}s"
+    return f"{seconds}s"
+
+
 def require_root() -> None:
     if os.geteuid() != 0:
         raise SystemExit(
@@ -515,8 +526,10 @@ def main() -> None:
         tmpdir = Path(tmp)
         trace_rendered = tmpdir / "trace_srv6.bt"
         render_trace_template(trace, trace_rendered)
+        start_time = time.monotonic()
+        total_jobs = len(jobs)
 
-        for job in jobs:
+        for completed, job in enumerate(jobs, start=1):
             run_row, raw_csv = run_job(
                 job,
                 script_dir=script_dir,
@@ -532,11 +545,16 @@ def main() -> None:
 
             measured = run_row[4]
             capture_pct = run_row[5]
+            elapsed = time.monotonic() - start_time
+            remaining_jobs = total_jobs - completed
+            eta = (elapsed / completed) * remaining_jobs
             print(
                 "sid_count="
                 f"{job.sid_count} packet_len={job.packet_len} "
                 f"run={job.run}/{args.repeats} measured={measured}/{args.count} "
-                f"capture={capture_pct}% raw={raw_csv}"
+                f"capture={capture_pct}% progress={completed}/{total_jobs} "
+                f"elapsed={format_duration(elapsed)} eta={format_duration(eta)} "
+                f"raw={raw_csv}"
             )
             if int(measured) == 0:
                 print("warning: no trace samples captured; bpftrace stderr follows", file=sys.stderr)
